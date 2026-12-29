@@ -730,9 +730,14 @@ class Installer
         // Database setup
         $this->ansi->section('Database Setup');
 
+        // An upgrade keeps the existing composer.lock, so `composer install` would leave the
+        // previously locked versions in place. `composer update` applies the new composer.json.
+        $composerAction = $isUpgrade ? 'update' : 'install';
+        $composerArgs = $composerAction . ' --no-dev --optimize-autoloader';
+
         // For upgrades, only ask about running migrations
         if ($isUpgrade) {
-            $runDbSetup = $this->ansi->prompt('Run composer install and database migrations? (yes/no)', 'yes');
+            $runDbSetup = $this->ansi->prompt('Run composer update and database migrations? (yes/no)', 'yes');
         } else {
             $runDbSetup = $this->ansi->prompt('Do you want me to proceed with the database setup for you? (yes/no)', 'yes');
         }
@@ -750,12 +755,12 @@ class Installer
                     throw new \Exception("Composer not found. Please install composer first.");
                 }
 
-                // Run composer install
+                // Install or update dependencies
                 $this->ansi->info("Installing dependencies with composer...");
-                passthru($composerCmd . ' install --no-dev --optimize-autoloader', $composerResult);
+                passthru($composerCmd . ' ' . $composerArgs, $composerResult);
 
                 if ($composerResult !== 0) {
-                    throw new \Exception("Composer install failed with exit code: " . $composerResult);
+                    throw new \Exception("Composer {$composerAction} failed with exit code: " . $composerResult);
                 }
                 $this->ansi->success("Dependencies installed");
 
@@ -785,7 +790,7 @@ class Installer
 
                 $this->ansi->info("You can run the database setup manually:");
                 $this->ansi->line("  cd " . $this->installDir);
-                $this->ansi->line("  composer install --no-dev --optimize-autoloader");
+                $this->ansi->line("  composer {$composerArgs}");
                 $this->ansi->line("  php scripts/setup.php");
             }
         } else {
@@ -825,7 +830,7 @@ class Installer
         } else {
             $this->ansi->info("Next steps:");
             $this->ansi->line("    1. cd " . $this->installDir);
-            $this->ansi->line("    2. Run: composer install --no-dev --optimize-autoloader");
+            $this->ansi->line("    2. Run: composer {$composerArgs}");
             $this->ansi->line("       (This will install PHP dependencies)");
             $this->ansi->line("    3. Run: php scripts/setup.php");
             $this->ansi->line("       (This will create the database schema and admin user)");
