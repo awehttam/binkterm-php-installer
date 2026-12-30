@@ -66,6 +66,19 @@ STUB;
         chmod($pharFile, 0755);
     }
 
+    // Publish the installer version, keeping the hand-edited "minimum" and "message"
+    if (!preg_match("/const INSTALLER_VERSION = '([^']+)'/", file_get_contents($buildDir . '/install.php'), $match)) {
+        throw new Exception("INSTALLER_VERSION not found in install.php");
+    }
+    $manifestFile = $buildDir . '/version.json';
+    $manifest = json_decode(file_get_contents($manifestFile), true);
+    if (!is_array($manifest)) {
+        throw new Exception("version.json is missing or invalid");
+    }
+    $manifest['latest'] = $match[1];
+    file_put_contents($manifestFile, json_encode($manifest, JSON_PRETTY_PRINT) . "\n");
+    echo "  + version.json ({$match[1]})\n";
+
     echo "\nBuild complete!\n";
     echo "PHAR file: $pharFile\n";
     echo "Size: " . number_format(filesize($pharFile)) . " bytes\n";

@@ -36,7 +36,7 @@ jobs:
       - name: Check if PHAR changed
         id: check_changes
         run: |
-          git add binkterm-installer.phar
+          git add binkterm-installer.phar version.json
           if git diff --cached --quiet; then
             echo "changed=false" >> $GITHUB_OUTPUT
           else

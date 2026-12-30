@@ -15,6 +15,10 @@ require_once(__DIR__."/src/ansicliconsole.php");
 
 class Installer
 {
+    // Bump this for each installer release; build.php copies it into version.json
+    const INSTALLER_VERSION = '1.1.0';
+    const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/awehttam/binkterm-php-installer/main/version.json';
+    const INSTALLER_DOWNLOAD_URL = 'https://raw.githubusercontent.com/awehttam/binkterm-php-installer/main/binkterm-installer.phar';
     const GITHUB_REPO = 'awehttam/binkterm-php';
     const GITHUB_API = 'https://api.github.com/repos/';
 
@@ -88,6 +92,59 @@ class Installer
         }
 
         return null;
+    }
+
+    /**
+     * Compare this installer against the published version.json
+     *
+     * @return bool false if the installer should stop so it can be updated
+     */
+    private function checkForInstallerUpdate(): bool
+    {
+        $context = stream_context_create([
+            'http' => [
+                'header' => "User-Agent: BinktermPHP-Installer\r\n",
+                'timeout' => 5
+            ]
+        ]);
+
+        $response = @file_get_contents(self::UPDATE_MANIFEST_URL, false, $context);
+        $manifest = $response === false ? null : json_decode($response, true);
+
+        if (!is_string($manifest['latest'] ?? null)) {
+            $this->ansi->line($this->ansi->color("Warning: Could not check for a newer installer", AnsiCliConsole::YELLOW));
+            return true;
+        }
+
+        $latest = $manifest['latest'];
+        $minimum = is_string($manifest['minimum'] ?? null) ? $manifest['minimum'] : '0';
+        $required = version_compare(self::INSTALLER_VERSION, $minimum, '<');
+
+        if (!$required && version_compare(self::INSTALLER_VERSION, $latest, '>=')) {
+            return true;
+        }
+
+        $this->ansi->section('Installer Update Available');
+        $this->ansi->line($this->ansi->color(
+            "You are running installer " . self::INSTALLER_VERSION . "; version {$latest} is available.",
+            AnsiCliConsole::BOLD, AnsiCliConsole::YELLOW
+        ));
+        if (!empty($manifest['message']) && is_string($manifest['message'])) {
+            // Strip control characters so remote text can't send terminal escapes
+            $this->ansi->line(preg_replace('/[\x00-\x1F\x7F]/', '', $manifest['message']));
+        }
+        $this->ansi->line();
+        $this->ansi->line('Download the new installer and run it instead:');
+        $this->ansi->line('  ' . self::INSTALLER_DOWNLOAD_URL);
+        $this->ansi->line();
+
+        if ($required) {
+            $this->ansi->error("This installer is too old to continue.");
+            return false;
+        }
+
+        $answer = strtolower(trim($this->ansi->prompt('Continue with this older installer anyway? (yes/no)', 'no')));
+        return $answer === 'yes';
     }
 
     /**
@@ -409,6 +466,10 @@ class Installer
     public function run(): int
     {
         $this->ansi->banner();
+
+        if (!$this->checkForInstallerUpdate()) {
+            return 1;
+        }
 
         $this->ansi->section('System Requirements');
 
