@@ -16,7 +16,7 @@ require_once(__DIR__."/src/ansicliconsole.php");
 class Installer
 {
     // Bump this for each installer release; build.php copies it into version.json
-    const INSTALLER_VERSION = '1.1.0';
+    const INSTALLER_VERSION = '1.1.1';
     const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/awehttam/binkterm-php-installer/main/version.json';
     const INSTALLER_DOWNLOAD_URL = 'https://raw.githubusercontent.com/awehttam/binkterm-php-installer/main/binkterm-installer.phar';
     const GITHUB_REPO = 'awehttam/binkterm-php';
